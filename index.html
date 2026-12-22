@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>كتابي - الدفتر الرقمي</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#5c4033">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    :root {
+      --bg: #f5efe6;
+      --paper: #fffdf9;
+      --text: #2c221e;
+      --muted: #6f5e53;
+      --accent: #5c4033;
+      --accent-light: #8b654d;
+      --border: #dfd3c3;
+      --danger: #b83227;
+      --star: #d49b00;
+    }
+    body.theme-dark {
+      --bg: #1a1816;
+      --paper: #24211e;
+      --text: #f0e6d8;
+      --muted: #a69a8d;
+      --accent: #c59b76;
+      --accent-light: #a37c59;
+      --border: #3d3630;
+    }
+    body.theme-white {
+      --bg: #f3f4f6;
+      --paper: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --accent-light: #3b82f6;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif; }
+    body { margin: 0; padding: 0; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    header {
+      background: var(--accent);
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    header h1 { margin: 0; font-size: 1.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      background: var(--accent-light);
+      color: #fff;
+      transition: opacity 0.2s;
+    }
+    button:active { opacity: 0.8; }
+    button.icon-btn { background: rgba(255,255,255,0.18); padding: 6px 10px; font-size: 0.95rem; }
+    button.secondary { background: var(--border); color: var(--text); }
+    button.danger { background: var(--danger); color: #fff; }
+    .container { padding: 14px; max-width: 900px; width: 100%; margin: 0 auto; flex: 1; }
+    .hidden { display: none !important; }
+    .search-bar { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--paper); color: var(--text); font-size: 0.95rem; margin-bottom: 14px; }
+    .books-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .book-card {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.06);
+    }
+    .book-cover {
+      height: 85px;
+      padding: 10px;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .book-title { font-weight: bold; font-size: 1rem; word-break: break-word; }
+    .book-meta { font-size: 0.8rem; opacity: 0.9; }
+    .book-actions { display: flex; justify-content: space-around; padding: 6px; background: var(--paper); border-top: 1px solid var(--border); }
+    .book-actions button { background: transparent; color: var(--text); padding: 4px 8px; font-size: 0.85rem; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      margin-bottom: 10px;
+    }
+    .toolbar button { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 6px 9px; font-size: 0.85rem; }
+    .page-title-input {
+      width: 100%;
+      font-size: 1.15rem;
+      font-weight: bold;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--paper);
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    textarea#editor {
+      width: 100%;
+      min-height: 55vh;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--paper);
+      color: var(--text);
+      line-height: 1.75;
+      font-size: 18px;
+      resize: vertical;
+      outline: none;
+    }
+    .status-bar { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); margin-top: 6px; padding: 0 4px; }
+    .drawer {
+      position: fixed;
+      top: 0; right: 0; bottom: 0;
+      width: 280px;
+      max-width: 85vw;
+      background: var(--paper);
+      border-left: 1px solid var(--border);
+      box-shadow: -4px 0 12px rgba(0,0,0,0.2);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+    }
+    .drawer-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 10px; }
+    .page-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .page-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+    }
+    .page-item.active { border-color: var(--accent); font-weight: bold; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    }
+    .modal {
+      background: var(--paper); color: var(--text);
+      border-radius: 12px; padding: 16px; width: 100%; max-width: 380px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    }
+    .modal h3 { margin-top: 0; }
+    .modal input, .modal select {
+      width: 100%; padding: 9px 10px; margin-bottom: 10px;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text);
+    }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+    .color-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .color-dot { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
+    .color-dot.selected { border-color: var(--text); transform: scale(1.1); }
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #222; color: #fff; padding: 8px 16px; border-radius: 20px;
+      font-size: 0.85rem; z-index: 60; opacity: 0.95;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Library View -->
+  <div id="libraryView">
+    <header>
+      <h1>📚 مكتبة كتابي</h1>
+      <div style="display:flex; gap:6px;">
+        <button class="icon-btn" onclick="openTrash()" title="سلة المحذوفات">🗑</button>
+        <button class="icon-btn" onclick="openSettings()" title="الإعدادات والنسخ الاحتياطي">⚙️</button>
+      </div>
+    </header>
+    <div class="container">
+      <input type="text" id="globalSearch" class="search-bar" placeholder="🔍 ابحث في جميع الكتب والصفحات..." oninput="renderLibrary()">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <strong>الكتب (<span id="booksCount">0</span>)</strong>
+        <button onclick="openBookModal()">+ كتاب جديد</button>
+      </div>
+      <div id="booksGrid" class="books-grid"></div>
+      <div id="searchResults" class="hidden" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <!-- Editor View -->
+  <div id="editorView" class="hidden">
+    <header>
+      <button class="icon-btn" onclick="goBackToLibrary()">➜ رجوع</button>
+      <h1 id="currentBookTitle">الكتاب</h1>
+      <div style="display:flex; gap:6px;">
+        <button class="icon-btn" id="favBtn" onclick="toggleFavorite()" title="تثبيت في المفضلة">☆</button>
+        <button class="icon-btn" id="readModeBtn" onclick="toggleReadMode()" title="وضع القراءة فقط">👁</button>
+        <button class="icon-btn" onclick="openDrawer()" title="فهرس الصفحات">☰</button>
+      </div>
+    </header>
+    <div class="container">
+      <input type="text" id="pageTitleInput" class="page-title-input" placeholder="عنوان الصفحة..." oninput="saveCurrentPage()">
+      <div id="editorToolbar" class="toolbar">
+        <button onclick="doCut()">✂️ قص</button>
+        <button onclick="doCopy()">📋 نسخ</button>
+        <button onclick="doPaste()">📥 لصق</button>
+        <button onclick="doSelectAll()">⬜ تحديد الكل</button>
+        <button onclick="doUndo()">↩️ تراجع</button>
+        <button onclick="doClear()">🧹 مسح</button>
+        <button onclick="insertDateTime()">🕒 التاريخ والوقت</button>
+        <button onclick="changeFont(2)">أ+</button>
+        <button onclick="changeFont(-2)">أ-</button>
+        <button onclick="exportCurrentPage()">📤 تصدير/مشاركة</button>
+      </div>
+      <textarea id="editor" placeholder="ابدأ الكتابة هنا..." oninput="saveCurrentPage()"></textarea>
+      <div class="status-bar">
+        <span id="wordCount">0 كلمة | 0 حرف</span>
+        <span id="saveStatus">تم الحفظ تلقائياً</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pages Drawer -->
+  <div id="pagesDrawer" class="drawer hidden">
+    <div class="drawer-header">
+      <strong>📑 فهرس الصفحات</strong>
+      <button class="secondary" onclick="closeDrawer()">✕</button>
+    </div>
+    <button style="margin-bottom:10px;" onclick="addNewPage()">+ صفحة جديدة</button>
+    <div id="pageList" class="page-list"></div>
+  </div>
+
+  <!-- Book Modal -->
+  <div id="bookModal" class="modal-bg hidden">
+    <div class="modal">
+      <h3 id="bookModalTitle">كتاب جديد</h3>
+      <input type="text" id="bookNameInput" placeholder="اسم الكتاب...">
+      <div style="margin-bottom:6px; font-size:0.85rem;">لون الغلاف:</div>
+      <div class="color-row" id="colorPalette"></div>
+      <div class="modal-actions">
+        <button class="secondary" onclick="closeBookModal()">إلغاء</button>
+        <button onclick="saveBookModal()">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-bg hidden">
+    <div class="modal">
+      <h3>⚙️ الإعدادات والأمان</h3>
+      <div style="margin-bottom:12px;">
+        <label>المظهر:</label>
+        <select id="themeSelect" onchange="changeTheme(this.value)">
+          <option value="paper">ورقي دافئ (افتراضي)</option>
+          <option value="dark">ليلي داكن</option>
+          <option value="white">أبيض ناصع</option>
+        </select>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+        <button onclick="backupData()">💾 حفظ نسخة احتياطية (JSON)</button>
+        <button class="secondary" onclick="document.getElementById('restoreInput').click()">📂 استرجاع نسخة احتياطية</button>
+        <input type="file" id="restoreInput" accept=".json" class="hidden" onchange="restoreData(event)">
+        <button class="secondary" onclick="setupPin()">🔒 تعيين / تغيير الرقم السري (PIN)</button>
+      </div>
+      <div class="modal-actions">
+        <button onclick="closeModal('settingsModal')">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trash Modal -->
+  <div id="trashModal" class="modal-bg hidden">
+    <div class="modal">
+      <h3>🗑 سلة المحذوفات</h3>
+      <div id="trashList" style="max-height:240px; overflow-y:auto; margin-bottom:12px;"></div>
+      <div class="modal-actions">
+        <button class="danger" onclick="emptyTrash()">إفراغ السلة</button>
+        <button class="secondary" onclick="closeModal('trashModal')">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIN Lock Overlay -->
+  <div id="pinOverlay" class="modal-bg hidden" style="z-index:100;">
+    <div class="modal" style="text-align:center;">
+      <h3>🔒 التطبيق مقفل</h3>
+      <input type="password" id="pinInput" maxlength="4" placeholder="أدخل الرقم السري (4 أرقام)" style="text-align:center; font-size:1.2rem; letter-spacing:4px;">
+      <button style="width:100%;" onclick="checkPin()">دخول</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const STORAGE_KEY = 'kitabi_app_data_v2';
+    const COLORS = ['#5c4033', '#2e5c4e', '#2c4a70', '#703030', '#5b3b6b', '#8c5a2b'];
+    let data = { books: [], trash: [], theme: 'paper', fontSize: 18, pin: '' };
+    let currentBookId = null;
+    let currentPageId = null;
+    let editingBookId = null;
+    let selectedColor = COLORS[0];
+    let readOnlyMode = false;
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) data = Object.assign(data, JSON.parse(raw));
+      } catch (e) {}
+      if (!data.books.length) {
+        data.books.push({
+          id: 'b_' + Date.now(),
+          title: 'كتابي الأول',
+          color: COLORS[0],
+          pages: [{ id: 'p_' + Date.now(), title: 'صفحة البداية', content: 'مرحباً بك في تطبيق كتابي!', fav: false, updated: Date.now() }]
+        });
+        saveData();
+      }
+      applyTheme(data.theme || 'paper');
+      document.getElementById('themeSelect').value = data.theme || 'paper';
+      document.getElementById('editor').style.fontSize = (data.fontSize || 18) + 'px';
+      if (data.pin) document.getElementById('pinOverlay').classList.remove('hidden');
+      renderLibrary();
+    }
+
+    function saveData() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2000);
+    }
+
+    function applyTheme(theme) {
+      document.body.className = theme === 'paper' ? '' : 'theme-' + theme;
+    }
+
+    function changeTheme(theme) {
+      data.theme = theme;
+      applyTheme(theme);
+      saveData();
+    }
+
+    function renderLibrary() {
+      const q = document.getElementById('globalSearch').value.trim().toLowerCase();
+      const grid = document.getElementById('booksGrid');
+      const sr = document.getElementById('searchResults');
+      document.getElementById('booksCount').textContent = data.books.length;
+      grid.innerHTML = '';
+
+      data.books.forEach(book => {
+        const card = document.createElement('div');
+        card.className = 'book-card';
+        card.innerHTML = `
+          <div class="book-cover" style="background:${book.color}" onclick="openBook('${book.id}')">
+            <div class="book-title">${escapeHtml(book.title)}</div>
+            <div class="book-meta">${book.pages.length} صفحة</div>
+          </div>
+          <div class="book-actions">
+            <button onclick="openBookModal('${book.id}')" title="تعديل الاسم/اللون">✏️</button>
+            <button onclick="deleteBook('${book.id}')" title="حذف الكتاب">🗑</button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      if (q) {
+        sr.classList.remove('hidden');
+        let html = '<h4>نتائج البحث:</h4>';
+        let found = 0;
+        data.books.forEach(b => {
+          b.pages.forEach(p => {
+            if (p.title.toLowerCase().includes(q) || p.content.toLowerCase().includes(q) || b.title.toLowerCase().includes(q)) {
+              found++;
+              html += `<div class="page-item" onclick="openBook('${b.id}', '${p.id}')">
+                <div><strong>${escapeHtml(p.title)}</strong> <small>(${escapeHtml(b.title)})</small></div>
+              </div>`;
+            }
+          });
+        });
+        sr.innerHTML = found ? html : '<p>لا توجد نتائج مطابقة.</p>';
+      } else {
+        sr.classList.add('hidden');
+      }
+    }
+
+    function openBookModal(bookId = null) {
+      editingBookId = bookId;
+      const modal = document.getElementById('bookModal');
+      const title = document.getElementById('bookModalTitle');
+      const input = document.getElementById('bookNameInput');
+      if (bookId) {
+        const b = data.books.find(x => x.id === bookId);
+        title.textContent = 'تعديل الكتاب';
+        input.value = b.title;
+        selectedColor = b.color;
+      } else {
+        title.textContent = 'كتاب جديد';
+        input.value = '';
+        selectedColor = COLORS[0];
+      }
+      const pal = document.getElementById('colorPalette');
+      pal.innerHTML = '';
+      COLORS.forEach(c => {
+        const d = document.createElement('div');
+        d.className = 'color-dot' + (c === selectedColor ? ' selected' : '');
+        d.style.background = c;
+        d.onclick = () => { selectedColor = c; openBookModal(editingBookId); };
+        pal.appendChild(d);
+      });
+      modal.classList.remove('hidden');
+    }
+
+    function closeBookModal() { document.getElementById('bookModal').classList.add('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function saveBookModal() {
+      const name = document.getElementById('bookNameInput').value.trim();
+      if (!name) return showToast('اكتب اسم الكتاب');
+      if (editingBookId) {
+        const b = data.books.find(x => x.id === editingBookId);
+        if (b) { b.title = name; b.color = selectedColor; }
+      } else {
+        data.books.push({
+          id: 'b_' + Date.now(),
+          title: name,
+          color: selectedColor,
+          pages: [{ id: 'p_' + Date.now(), title: 'صفحة 1', content: '', fav: false, updated: Date.now() }]
+        });
+      }
+      saveData();
+      closeBookModal();
+      renderLibrary();
+    }
+
+    function deleteBook(bookId) {
+      if (!confirm('نقل هذا الكتاب إلى سلة المحذوفات؟')) return;
+      const idx = data.books.findIndex(x => x.id === bookId);
+      if (idx > -1) {
+        const b = data.books.splice(idx, 1)[0];
+        data.trash.push({ type: 'book', item: b, deletedAt: Date.now() });
+        saveData();
+        renderLibrary();
+        showToast('تم النقل إلى السلة');
+      }
+    }
+
+    function openBook(bookId, pageId = null) {
+      currentBookId = bookId;
+      const book = data.books.find(x => x.id === bookId);
+      if (!book) return;
+      if (!book.pages.length) {
+        book.pages.push({ id: 'p_' + Date.now(), title: 'صفحة 1', content: '', fav: false, updated: Date.now() });
+      }
+      currentPageId = pageId || book.pages[0].id;
+      document.getElementById('libraryView').classList.add('hidden');
+      document.getElementById('editorView').classList.remove('hidden');
+      document.getElementById('currentBookTitle').textContent = book.title;
+      loadCurrentPage();
+    }
+
+    function goBackToLibrary() {
+      closeDrawer();
+      document.getElementById('editorView').classList.add('hidden');
+      document.getElementById('libraryView').classList.remove('hidden');
+      renderLibrary();
+    }
+
+    function getCurrentBook() { return data.books.find(x => x.id === currentBookId); }
+    function getCurrentPage() {
+      const b = getCurrentBook();
+      return b ? b.pages.find(x => x.id === currentPageId) : null;
+    }
+
+    function loadCurrentPage() {
+      const p = getCurrentPage();
+      if (!p) return;
+      document.getElementById('pageTitleInput').value = p.title;
+      document.getElementById('editor').value = p.content;
+      document.getElementById('favBtn').textContent = p.fav ? '⭐' : '☆';
+      updateWordCount();
+    }
+
+    function saveCurrentPage() {
+      const p = getCurrentPage();
+      if (!p) return;
+      p.title = document.getElementById('pageTitleInput').value;
+      p.content = document.getElementById('editor').value;
+      p.updated = Date.now();
+      saveData();
+      updateWordCount();
+      document.getElementById('saveStatus').textContent = 'تم الحفظ تلقائياً';
+    }
+
+    function updateWordCount() {
+      const txt = document.getElementById('editor').value.trim();
+      const words = txt ? txt.split(/\s+/).length : 0;
+      document.getElementById('wordCount').textContent = `${words} كلمة | ${txt.length} حرف`;
+    }
+
+    function toggleFavorite() {
+      const p = getCurrentPage();
+      if (!p) return;
+      p.fav = !p.fav;
+      document.getElementById('favBtn').textContent = p.fav ? '⭐' : '☆';
+      saveData();
+      showToast(p.fav ? 'تم التثبيت في المفضلة' : 'تمت الإزالة من المفضلة');
+    }
+
+    function toggleReadMode() {
+      readOnlyMode = !readOnlyMode;
+      const ed = document.getElementById('editor');
+      const tb = document.getElementById('editorToolbar');
+      const ti = document.getElementById('pageTitleInput');
+      ed.readOnly = readOnlyMode;
+      ti.readOnly = readOnlyMode;
+      tb.classList.toggle('hidden', readOnlyMode);
+      showToast(readOnlyMode ? 'وضع القراءة فقط' : 'وضع التحرير');
+    }
+
+    function openDrawer() {
+      renderDrawer();
+      document.getElementById('pagesDrawer').classList.remove('hidden');
+    }
+    function closeDrawer() { document.getElementById('pagesDrawer').classList.add('hidden'); }
+
+    function renderDrawer() {
+      const b = getCurrentBook();
+      if (!b) return;
+      const list = document.getElementById('pageList');
+      list.innerHTML = '';
+      const sorted = [...b.pages].sort((a, c) => (c.fav ? 1 : 0) - (a.fav ? 1 : 0));
+      sorted.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'page-item' + (p.id === currentPageId ? ' active' : '');
+        div.innerHTML = `
+          <div style="flex:1;" onclick="currentPageId='${p.id}'; loadCurrentPage(); closeDrawer();">
+            ${p.fav ? '⭐ ' : ''}${escapeHtml(p.title || 'بدون عنوان')}
+          </div>
+          <div style="display:flex; gap:4px;">
+            <button class="secondary" style="padding:3px 6px;" onclick="renamePage('${p.id}')">✏️</button>
+            <button class="danger" style="padding:3px 6px;" onclick="deletePage('${p.id}')">🗑</button>
+          </div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function addNewPage() {
+      const b = getCurrentBook();
+      if (!b) return;
+      const np = { id: 'p_' + Date.now(), title: 'صفحة ' + (b.pages.length + 1), content: '', fav: false, updated: Date.now() };
+      b.pages.push(np);
+      currentPageId = np.id;
+      saveData();
+      loadCurrentPage();
+      renderDrawer();
+    }
+
+    function renamePage(pageId) {
+      const b = getCurrentBook();
+      const p = b.pages.find(x => x.id === pageId);
+      if (!p) return;
+      const nn = prompt('أدخل الاسم الجديد للصفحة:', p.title);
+      if (nn !== null && nn.trim() !== '') {
+        p.title = nn.trim();
+        saveData();
+        if (currentPageId === pageId) loadCurrentPage();
+        renderDrawer();
+      }
+    }
+
+    function deletePage(pageId) {
+      const b = getCurrentBook();
+      if (!b || !confirm('نقل الصفحة إلى سلة المحذوفات؟')) return;
+      const idx = b.pages.findIndex(x => x.id === pageId);
+      if (idx > -1) {
+        const p = b.pages.splice(idx, 1)[0];
+        data.trash.push({ type: 'page', bookId: b.id, bookTitle: b.title, item: p, deletedAt: Date.now() });
+        if (!b.pages.length) b.pages.push({ id: 'p_' + Date.now(), title: 'صفحة 1', content: '', fav: false, updated: Date.now() });
+        currentPageId = b.pages[0].id;
+        saveData();
+        loadCurrentPage();
+        renderDrawer();
+      }
+    }
+
+    // Toolbar Actions
+    function doSelectAll() {
+      const ed = document.getElementById('editor');
+      ed.focus(); ed.select();
+    }
+    async function doCopy() {
+      const ed = document.getElementById('editor');
+      const sel = ed.value.substring(ed.selectionStart, ed.selectionEnd) || ed.value;
+      try { await navigator.clipboard.writeText(sel); showToast('تم النسخ'); }
+      catch { ed.select(); document.execCommand('copy'); showToast('تم النسخ'); }
+    }
+    async function doCut() {
+      const ed = document.getElementById('editor');
+      const s = ed.selectionStart, e = ed.selectionEnd;
+      if (s === e) return showToast('حدد نصاً للقص');
+      const sel = ed.value.substring(s, e);
+      try { await navigator.clipboard.writeText(sel); } catch {}
+      ed.value = ed.value.slice(0, s) + ed.value.slice(e);
+      saveCurrentPage();
+      showToast('تم القص');
+    }
+    async function doPaste() {
+      const ed = document.getElementById('editor');
+      try {
+        const txt = await navigator.clipboard.readText();
+        const s = ed.selectionStart, e = ed.selectionEnd;
+        ed.value = ed.value.slice(0, s) + txt + ed.value.slice(e);
+        saveCurrentPage();
+        showToast('تم اللصق');
+      } catch { showToast('اضغط مطولاً داخل النص للصق'); }
+    }
+    function doUndo() { document.execCommand('undo'); saveCurrentPage(); }
+    function doClear() {
+      if (confirm('مسح محتوى هذه الصفحة؟')) {
+        document.getElementById('editor').value = '';
+        saveCurrentPage();
+      }
+    }
+    function insertDateTime() {
+      const ed = document.getElementById('editor');
+      const now = new Date().toLocaleString('ar-IQ');
+      const s = ed.selectionStart;
+      ed.value = ed.value.slice(0, s) + ` [${now}] ` + ed.value.slice(s);
+      saveCurrentPage();
+    }
+    function changeFont(delta) {
+      data.fontSize = Math.min(34, Math.max(12, (data.fontSize || 18) + delta));
+      document.getElementById('editor').style.fontSize = data.fontSize + 'px';
+      saveData();
+    }
+    function exportCurrentPage() {
+      const p = getCurrentPage();
+      if (!p) return;
+      const text = p.title + '\n\n' + p.content;
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = (p.title || 'page') + '.txt';
+      a.click();
+      showToast('تم تصدير الصفحة');
+    }
+
+    // Settings, Backup, Restore, PIN
+    function openSettings() { document.getElementById('settingsModal').classList.remove('hidden'); }
+    function backupData() {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'kitabi-backup.json';
+      a.click();
+      showToast('تم حفظ النسخة الاحتياطية');
+    }
+    function restoreData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.books) {
+            data = parsed;
+            saveData();
+            renderLibrary();
+            showToast('تم استرجاع البيانات بنجاح');
+            closeModal('settingsModal');
+          }
+        } catch { showToast('ملف غير صالح'); }
+      };
+      reader.readAsText(file);
+    }
+    function setupPin() {
+      const p = prompt('أدخل رقماً سرياً من 4 أرقام (اتركه فارغاً لإلغاء القفل):', data.pin || '');
+      if (p === null) return;
+      data.pin = p.trim();
+      saveData();
+      showToast(data.pin ? 'تم تفعيل القفل' : 'تم إلغاء القفل');
+    }
+    function checkPin() {
+      const val = document.getElementById('pinInput').value.trim();
+      if (val === data.pin) {
+        document.getElementById('pinOverlay').classList.add('hidden');
+        document.getElementById('pinInput').value = '';
+      } else {
+        showToast('الرقم السري غير صحيح');
+      }
+    }
+
+    // Trash
+    function openTrash() {
+      const list = document.getElementById('trashList');
+      list.innerHTML = '';
+      if (!data.trash.length) {
+        list.innerHTML = '<p>سلة المحذوفات فارغة.</p>';
+      } else {
+        data.trash.forEach((entry, idx) => {
+          const div = document.createElement('div');
+          div.className = 'page-item';
+          div.style.marginBottom = '6px';
+          const label = entry.type === 'book' ? `📘 كتاب: ${entry.item.title}` : `📄 صفحة: ${entry.item.title}`;
+          div.innerHTML = `<span>${escapeHtml(label)}</span>
+            <button onclick="restoreTrash(${idx})">استرجاع</button>`;
+          list.appendChild(div);
+        });
+      }
+      document.getElementById('trashModal').classList.remove('hidden');
+    }
+    function restoreTrash(idx) {
+      const entry = data.trash.splice(idx, 1)[0];
+      if (entry.type === 'book') {
+        data.books.push(entry.item);
+      } else {
+        let b = data.books.find(x => x.id === entry.bookId);
+        if (!b) {
+          b = { id: entry.bookId, title: entry.bookTitle || 'كتاب مسترجع', color: COLORS[0], pages: [] };
+          data.books.push(b);
+        }
+        b.pages.push(entry.item);
+      }
+      saveData();
+      openTrash();
+      renderLibrary();
+      showToast('تم الاسترجاع');
+    }
+    function emptyTrash() {
+      if (confirm('إفراغ السلة نهائياً؟')) {
+        data.trash = [];
+        saveData();
+        openTrash();
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    loadData();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                if (confirm('يتوفر تحديث جديد لتطبيق كتابي! هل تريد التحديث الآن؟')) {
+                  window.location.reload();
+                }
+              }
+            });
+          });
+        }).catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
